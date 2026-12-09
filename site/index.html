@@ -2,17 +2,18 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#070d18">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Word Lab">
-  <meta name="description" content="科技节英语互动游戏：操控机甲、拦截信号、拼装电路，在任务中探索科技英语。">
+  <meta name="description" content="科技节英语互动游戏：驾驶飞船穿越星环、回收词汇信号、选择装备并击退裂隙守卫。电脑、手机和平板均可游玩。">
   <title>Word Lab · 科技单词实验室实体图鉴</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/word-lab.svg" type="image/svg+xml">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b8f24a'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%231b2438'%3EW%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="games.css">
+  <link rel="stylesheet" href="expedition.css">
 </head>
 <body>
   <div class="bg-blob blob-a" aria-hidden="true"></div>
@@ -98,29 +99,29 @@
           </div>
 
           <div class="game-select" id="gameSelect" role="group" aria-label="机体专属玩法">
-            <span class="game-select-label">机体专属玩法 · 每个机体一套独立规则</span>
+            <span class="game-select-label">选择远征机体 · 每台机体拥有独特操作与技能</span>
             <div class="game-select-track" id="gameSelectTrack"></div>
           </div>
 
           <div class="mode-picker" id="modePicker" role="group" aria-label="作战模式">
-            <span class="mode-picker-label">作战模式 · 改变下落速度、护盾与收益</span>
+            <span class="mode-picker-label">选择航线 · 决定护盾、危险速度与奖励</span>
             <div class="mode-options">
               <button class="mode-option is-active" type="button" data-mode="cruise" aria-pressed="true">
-                <strong>巡航</strong>
-                <span>标准速度 · 收益 ×1</span>
+                <strong>救援</strong>
+                <span>3 格护盾 · 奖励 ×1.25</span>
               </button>
               <button class="mode-option" type="button" data-mode="overclock" aria-pressed="false">
-                <strong>超载</strong>
-                <span>下落 +35% · 收益 ×1.6</span>
+                <strong>裂隙</strong>
+                <span>2 格护盾 · 奖励 ×1.8</span>
               </button>
               <button class="mode-option" type="button" data-mode="aegis" aria-pressed="false">
-                <strong>稳态</strong>
-                <span>下落 -20% · 护盾 4</span>
+                <strong>护航</strong>
+                <span>4 格护盾 · 新手推荐</span>
               </button>
             </div>
           </div>
 
-          <p class="run-brief" id="runBrief"><span id="briefText">本局配置 · 标准速度 · 收益 ×1</span> · 护盾 <strong id="briefShield">3</strong> · 能量满格自动触发时缓</p>
+          <p class="run-brief" id="runBrief"><span id="briefText">远征航线 · 救援</span> · 护盾 <strong id="briefShield">3</strong> · 收集能量可手动释放机体技能</p>
 
           <p class="play-brief" id="playBrief" hidden></p>
 
@@ -182,7 +183,7 @@
 
     <footer class="footer">
       <span class="footer-dot" aria-hidden="true"></span>
-      <span id="footerTip">作战提示：能量舱会持续下落，把正确的那一个拖进反应堆；正确舱越过防线或接错舱都会扣护盾。</span>
+      <span id="footerTip">远征提示：方向键或手指拖动飞船，避开陨石并截获信号；每波结束后选择装备，最后击败裂隙守卫。</span>
     </footer>
   </div>
 
@@ -364,6 +365,7 @@
 
   <script src="app.js" defer></script>
   <script src="games.js" defer></script>
+  <script src="expedition.js" defer></script>
   <script src="sw-register.js" defer></script>
 </body>
 </html>

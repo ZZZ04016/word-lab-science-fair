@@ -1,11 +1,13 @@
-const CACHE_NAME = "word-lab-static-v1";
+const CACHE_NAME = "word-lab-static-v2";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
   "./games.css",
+  "./expedition.css",
   "./app.js",
   "./games.js",
+  "./expedition.js",
   "./manifest.webmanifest",
   "./icons/word-lab.svg"
 ];

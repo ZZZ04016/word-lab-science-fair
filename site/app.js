@@ -13,6 +13,12 @@
 
   const STAT_LABELS = { energy: "能量", speed: "速度", accuracy: "精准", wit: "智慧" };
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const LOW_POWER = Boolean(
+    (navigator.connection && navigator.connection.saveData)
+    || (navigator.deviceMemory && navigator.deviceMemory <= 4)
+    || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4)
+  );
+  if (LOW_POWER || REDUCED) document.body.classList.add("performance-lite");
 
   function spark(x, y, size, color) {
     return `<path d="M${x} ${y - size} L${x + size * 0.34} ${y - size * 0.34} L${x + size} ${y} L${x + size * 0.34} ${y + size * 0.34} L${x} ${y + size} L${x - size * 0.34} ${y + size * 0.34} L${x - size} ${y} L${x - size * 0.34} ${y - size * 0.34} Z" fill="${color}" stroke="#1b2438" stroke-width="2" stroke-linejoin="round"/>`;
@@ -187,7 +193,7 @@
       quote: "单词就是我的燃料！",
       desc: "由单词能量驱动的实验体，情绪越兴奋，反应堆越亮。它最喜欢在连击时表演过载发光。",
       stats: { energy: 92, speed: 68, accuracy: 88, wit: 76 },
-      skill: { name: "过载时缓", desc: "能量槽满格自动进入 6 秒时缓：能量舱下落减速，拦截收益翻倍。" },
+      skill: { name: "EMP 脉冲", desc: "截获信号为脉冲炮充能；能量足够时清除陨石并电击首领。" },
       art: artReactor,
       taps: 0
     },
@@ -204,7 +210,7 @@
       quote: "坐稳了，我们要进入记忆轨道！",
       desc: "负责把新单词送上记忆轨道的运输实体，起飞前会大声朗读三遍。拼写越准，飞得越远。",
       stats: { energy: 78, speed: 94, accuracy: 72, wit: 70 },
-      skill: { name: "轨道记忆", desc: "拼写正确后，单词在轨道上多停留 3 秒。" },
+      skill: { name: "助推冲刺", desc: "按空格或点技能键，短暂加速并穿过危险航道。" },
       art: artRocket,
       taps: 0
     },
@@ -221,7 +227,7 @@
       quote: "请把单词放进正确的仓里。",
       desc: "实验室里最守规矩的机器人，能把混乱的单词卡瞬间归类。它讨厌放错仓的字母。",
       stats: { energy: 70, speed: 76, accuracy: 96, wit: 84 },
-      skill: { name: "精准分拣", desc: "连续分类正确时，自动标记一个易错词。" },
+      skill: { name: "时序减速", desc: "充能后减慢传送带和陨石，争取时间驶入正确分拣仓。" },
       art: artSorter,
       taps: 0
     },
@@ -238,7 +244,7 @@
       quote: "咔哒，电路通了！",
       desc: "由电路板上的小灯泡变成的精灵，喜欢把字母连成通路。它说每一条正确连线都会发光。",
       stats: { energy: 64, speed: 82, accuracy: 86, wit: 91 },
-      skill: { name: "闭合回路", desc: "连线正确时，额外点亮一颗灯泡。" },
+      skill: { name: "电弧连锁", desc: "每三次连续截获建立一次电网，清理危险并强化对首领的攻击。" },
       art: artCircuit,
       taps: 0
     },
@@ -255,7 +261,7 @@
       quote: "大声一点，我听不见！",
       desc: "戴着声波耳机的指挥官，只有清晰的发音才能启动它。它会把每个音节都听成一道指令。",
       stats: { energy: 86, speed: 74, accuracy: 80, wit: 95 },
-      skill: { name: "声控指令", desc: "发音识别成功后，全队获得 2 秒加速。" },
+      skill: { name: "声纳扫描", desc: "重播英文信标；充能后放慢危险，留出听音和导航时间。" },
       art: artVoice,
       taps: 0
     },
@@ -272,7 +278,7 @@
       quote: "你看见我，也没看见我。",
       desc: "藏在实验室量子缝隙里的神秘实体，据说它能同时记住两个单词。只有连点徽章的人才能发现它。",
       stats: { energy: 99, speed: 99, accuracy: 99, wit: 99 },
-      skill: { name: "量子叠加", desc: "每次出现时，随机复制一个已掌握单词。" },
+      skill: { name: "切换维度", desc: "随时切换中英文相位；按空格或点技能键改变当前世界线。" },
       art: artQuantum,
       taps: 0,
       hidden: true
@@ -303,27 +309,27 @@
   /* 作战模式：外层菜单选择，进入关卡后仍可用 M 键或 HUD 切换。
      只改变下落速度、收益与护盾，不改变答题判定。 */
   const RUN_MODES = {
-    cruise: { name: "巡航", en: "CRUISE", fallMul: 1, scoreMul: 1, shield: 3, desc: "标准下落速度 · 收益 ×1" },
-    overclock: { name: "超载", en: "OVERCLOCK", fallMul: 1.35, scoreMul: 1.6, shield: 2, desc: "下落 +35% · 收益 ×1.6" },
-    aegis: { name: "稳态", en: "AEGIS", fallMul: 0.8, scoreMul: 0.85, shield: 4, desc: "下落 -20% · 收益 ×0.85" }
+    cruise: { name: "救援", en: "RESCUE", fallMul: 1, scoreMul: 1.25, shield: 3, desc: "标准危险 · 奖励 ×1.25" },
+    overclock: { name: "裂隙", en: "RIFT", fallMul: 1.28, scoreMul: 1.8, shield: 2, desc: "高危航线 · 奖励 ×1.8" },
+    aegis: { name: "护航", en: "ESCORT", fallMul: 0.88, scoreMul: 0.9, shield: 4, desc: "缓速危险 · 护盾 4" }
   };
   const MODE_ORDER = ["cruise", "overclock", "aegis"];
 
   /* 每个机体的专属玩法元信息：菜单文案与分流依据 */
   const PLAY_META = {
     reactor: {
-      tag: "实时拦截",
+      tag: "脉冲飞行",
       sigil: "⚛",
       cta: "出击",
       sub: "START RUN",
-      brief: "能量舱持续下落，把正确的那一个拖进反应堆；越过防线或接错都会扣护盾。"
+      brief: "驾驶飞船回收匹配的能量信号，闪避陨石并蓄能释放 EMP 脉冲。"
     },
     rocket: {
-      tag: "拖拽装填",
+      tag: "字母航线",
       sigil: "▲",
       cta: "点火",
       sub: "LAUNCH",
-      brief: "把漂浮字母拖进火箭的发光舱位，连续装填让火箭一路爬升；点按字母也能直接发射。",
+      brief: "驾驶火箭沿航道逐个回收目标字母，拼完整词后装满货舱；助推技能可以冲过危险区。",
       rules: {
         goal: "根据中文释义，把字母能量舱按顺序装进火箭，完成 10 次推进。",
         controls: "拖动字母到发光舱位，或点按字母直接发射；也支持键盘输入。",
@@ -333,11 +339,11 @@
       }
     },
     sorter: {
-      tag: "拖卡投递",
+      tag: "分拣驾驶",
       sigil: "▤",
       cta: "开工",
       sub: "START SHIFT",
-      brief: "抓住传送带上的单词卡，把它拖进对应料斗；可以直接点料斗快投，还能提前预览下一张。",
+      brief: "驾驶分拣机器人判断单词长度，及时驶进短词、中词或长词仓。",
       rules: {
         goal: "按字母数投递移动卡片：≤4 短词、5–6 中词、≥7 长词，共处理 10 张。",
         controls: "按住卡片拖进料斗后松手，或点料斗快投；键盘 1 / 2 / 3 同样可用。",
@@ -347,11 +353,11 @@
       }
     },
     circuit: {
-      tag: "自由拖线",
+      tag: "电弧追踪",
       sigil: "⌁",
       cta: "通电",
       sub: "POWER ON",
-      brief: "从任意一端的插头拖出导线，连接英文与中文释义；首块 4 条，随后挑战 6 条大电路板。",
+      brief: "驾驶飞船追踪英文节点，连续回收信号会建立电网并触发电弧连锁。",
       rules: {
         goal: "接通两块电路板共 10 条线路，让电流覆盖全部节点。",
         controls: "从左侧或右侧任意节点拖线到另一端，也可以依次点选两端。",
@@ -361,11 +367,11 @@
       }
     },
     voice: {
-      tag: "信号捕捉",
+      tag: "听声导航",
       sigil: "◉",
       cta: "收听",
       sub: "TUNE IN",
-      brief: "播放声波，在雷达里捕捉对应的漂浮拼写；信号从 2 个逐渐扩展到 4 个。",
+      brief: "跟随语音信标在雷达中定位目标，边听边驾驶，也能使用声纳减缓危险。",
       rules: {
         goal: "听发音捕捉目标拼写，完成 10 段漂浮信号。",
         controls: "点声波重播，点漂浮信号捕捉；也可按对应的数字键。",
@@ -375,11 +381,11 @@
       }
     },
     quantum: {
-      tag: "稳定坍缩",
+      tag: "维度切换",
       sigil: "◇",
       cta: "观测",
       sub: "OBSERVE",
-      brief: "按住漂浮的叠加卡，等光圈充满后完成观测；连续稳定 3 次，从下一次起双倍坍缩。",
+      brief: "在英文和中文维度间切换，利用不同相位识别信号并完成量子截获。",
       rules: {
         goal: "根据中文释义，稳定正确的英文叠加卡，共完成 10 次观测。",
         controls: "按住卡片直到光圈充满会自动观测，提前松手无惩罚；键盘 1 / 2 可快速观测。",
@@ -1996,7 +2002,7 @@
     game.lastTs = 0;
 
     const step = (ts) => {
-      if (!game.active || el.gameOverlay.hidden) {
+      if (!game.active || game.locked || el.gameOverlay.hidden || document.hidden) {
         game.raf = 0;
         return;
       }
@@ -2004,9 +2010,7 @@
       const dt = Math.min(0.05, (ts - game.lastTs) / 1000);
       game.lastTs = ts;
 
-      if (!game.locked) {
-        tickPods(dt);
-      }
+      tickPods(dt);
 
       game.raf = window.requestAnimationFrame(step);
     };
@@ -2754,6 +2758,13 @@
   }
 
   function bindEvents() {
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopFieldLoop();
+      } else if (game.active && !game.locked && !el.gameOverlay.hidden) {
+        startFieldLoop();
+      }
+    });
     el.grid.addEventListener("click", (event) => {
       const card = event.target.closest(".entity-card");
       if (!card) return;
