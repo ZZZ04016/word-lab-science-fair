@@ -57,15 +57,13 @@
     if (api.playSound) api.playSound(name);
   }
 
-  function speak(text, rate) {
+  function speakWord(text, rate) {
     try {
-      const api = bridge();
-      if (api.speak) return api.speak(text, rate) === true;
-      if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return false;
+      if (bridge().soundOn === false || !window.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return false;
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "en-US";
-      utterance.rate = rate || 0.85;
+      utterance.rate = rate || 0.82;
       window.speechSynthesis.speak(utterance);
       return true;
     } catch (error) {
@@ -683,6 +681,7 @@
       drag = { button, id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       button.setPointerCapture(event.pointerId);
       button.classList.add("is-grabbed");
+      event.preventDefault();
     });
 
     dom.bay.addEventListener("pointermove", (event) => {
@@ -752,14 +751,23 @@
      ========================================================= */
 
   const BINS = [
-    { id: "short", label: "≤4", name: "短词" },
-    { id: "mid", label: "5–6", name: "中词" },
-    { id: "long", label: "≥7", name: "长词" }
+    { id: "short", label: "1 拍", name: "单音节" },
+    { id: "mid", label: "2 拍", name: "双音节" },
+    { id: "long", label: "3+ 拍", name: "多音节" }
   ];
 
+  // The science-fair deck is explicit so pronunciation skill, not letter count, drives sorting.
+  const SYLLABLES = Object.freeze({ robot: 2, machine: 2, energy: 3, light: 1, sound: 1, move: 1, fast: 1, smart: 1, power: 2, future: 2 });
+
+  function syllablesOf(word) {
+    const key = String(word || "").toLowerCase();
+    return SYLLABLES[key] || Math.max(1, (key.match(/[aeiouy]+/g) || []).length);
+  }
+
   function binOf(word) {
-    if (word.length <= 4) return "short";
-    if (word.length <= 6) return "mid";
+    const count = syllablesOf(word);
+    if (count <= 1) return "short";
+    if (count === 2) return "mid";
     return "long";
   }
 
@@ -774,12 +782,12 @@
       id: "sorter",
       total,
       resource: { label: "卡料余量", attribute: "jam", count: 4 },
-      feedback: "在卡片到达收料口前选择料斗，超时也算一次失误",
+      feedback: "听读音节拍，把单词送进 1 拍、2 拍或 3+ 拍的料斗",
       body: `
         <div class="st-floor">
           <div class="st-bins">
             ${BINS.map((bin, index) => `
-              <button class="st-bin" type="button" data-bin="${bin.id}" aria-label="${index + 1} 号料斗，${bin.name}，${bin.label} 个字母">
+              <button class="st-bin" type="button" data-bin="${bin.id}" aria-label="${index + 1} 号料斗，${bin.name}，${bin.label}">
                 <b>${bin.label}</b>
                 <span>${bin.name} · ${bin.id.toUpperCase()}</span>
                 <small data-bin-count="${bin.id}">0/${binTotals[bin.id]} 正确入仓</small>
@@ -788,24 +796,27 @@
           </div>
           <div class="st-belt-wrap">
             <div class="st-belt" data-belt>
-              <div class="st-card" data-card role="button" aria-label="拖动单词卡到料斗" aria-grabbed="false">
+              <div class="st-card" data-card role="group" aria-label="英文词卡，可拖动到音节料斗" aria-grabbed="false">
                 <b data-card-word>—</b>
-                <span data-card-phon></span>
+                <span class="st-pron-line"><span data-card-phon></span><button class="st-pronounce" type="button" data-pronounce aria-label="播放单词发音">▶</button></span>
                 <em data-card-meaning></em>
               </div>
+              <span class="st-operator" aria-hidden="true">${mascot(entityOf("sorter"))}<i>分拣搭档 · BOT 02</i></span>
               <span class="st-next">下一张 <b data-next-word>—</b></span>
               <span class="st-belt-end">END · 收料口</span>
               <div class="st-time" data-time role="progressbar" aria-label="当前卡片剩余时间" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i data-time-fill></i></div>
             </div>
           </div>
-          <p class="st-hint">抓住卡片拖进料斗，松手投递；也可以直接点料斗 · 放到空白处会弹回，不算失误</p>
+          <p class="st-hint">听清单词的发音节拍，再把卡片拖进料斗；也可点料斗快速投递。拖动不会减慢传送带。</p>
         </div>`
     });
 
     const dom = {
       ...shell,
       belt: root.querySelector("[data-belt]"),
+      operator: root.querySelector(".st-operator"),
       card: root.querySelector("[data-card]"),
+      pronounce: root.querySelector("[data-pronounce]"),
       word: root.querySelector("[data-card-word]"),
       phon: root.querySelector("[data-card-phon]"),
       meaning: root.querySelector("[data-card-meaning]"),
@@ -873,10 +884,12 @@
       dom.meaning.textContent = cur.meaning;
       dom.nextWord.textContent = deck[index + 1] ? deck[index + 1].word : "最后一张";
       dom.card.classList.remove("is-wrong", "is-sorted");
+      dom.card.setAttribute("aria-label", `英文词卡 ${cur.word}，${cur.meaning}，可拖动到音节料斗`);
+      dom.pronounce.setAttribute("aria-label", `播放 ${cur.word} 的发音`);
       dom.belt.classList.remove("is-jam");
       positionCard();
       setFeedback(dom, `${cur.word} 上带了！抓住卡片，送它进料斗`, "neutral");
-      setQuest(dom, `把 ${cur.word.length} 个字母的卡片投进对应料斗`, `${PACES[dom.pace].name} · ${(duration / 1000).toFixed(1)} 秒传送时间${assist > 0 ? " · 辅助减速中" : ""}`);
+      setQuest(dom, `听「${cur.word}」有几拍，再投进对应音节料斗`, `${PACES[dom.pace].name} · ${(duration / 1000).toFixed(1)} 秒传送时间${assist > 0 ? " · 下一张缓冲" : ""}`);
       dom.belt.dataset.rush = String(index >= 5);
       running = true;
       cancelAnimationFrame(rafId);
@@ -889,7 +902,7 @@
       const delta = Math.min(64, ts - lastTs);
       lastTs = ts;
       if (!resolved) {
-        pos += (delta * (dragging ? 0.22 : 1)) / duration;
+        pos += delta / duration;
         if (pos >= 1) {
           pos = 1;
           positionCard();
@@ -930,11 +943,14 @@
       assist = 1;
       wrongList.push(cur);
       dom.card.classList.add("is-wrong");
+      dom.operator.classList.remove("is-cheer");
+      dom.operator.classList.add("is-jam");
+      timers.later(() => dom.operator.classList.remove("is-jam"), 520);
       flashJam(flashText);
       sound("wrong");
       hitFx(dom, "bad");
       syncHud();
-      setFeedback(dom, `${message} · 下一张自动减速，跟着节奏再来`, "bad");
+      setFeedback(dom, `${message} · 下一张获得短暂缓冲，传送速度不受拖动影响`, "bad");
       afterResolved(660);
     }
 
@@ -942,11 +958,13 @@
       if (resolved) return;
       resolved = true;
       stopCard();
-      penalize(`差一点！${cur.word} 应进入${BINS.find((bin) => bin.id === binOf(cur.word)).name}料斗`, "溜走了");
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      penalize(`差一点！${cur.word} 有 ${syllablesOf(cur.word)} 拍，应进入${BINS.find((bin) => bin.id === binOf(cur.word)).name}料斗`, "溜走了");
     }
 
     function answer(binId) {
       if (resolved || !running || !cur) return;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       resetSorterDrag();
       resolved = true;
       stopCard();
@@ -961,6 +979,9 @@
         assist = Math.max(0, assist - 0.34);
         counts[right] += 1;
         dom.card.classList.add("is-sorted");
+        dom.operator.classList.remove("is-jam");
+        dom.operator.classList.add("is-cheer");
+        timers.later(() => dom.operator.classList.remove("is-cheer"), 620);
         const bin = dom.bins.find((item) => item.dataset.bin === right);
         if (bin) {
           bin.classList.remove("is-snap");
@@ -976,7 +997,7 @@
         setFeedback(dom, `${combo >= 3 ? "顺滑连投！" : "漂亮入仓！"} ${cur.word} · +${gain}`, "good");
         afterResolved(500);
       } else {
-        penalize(`弹出来了！${cur.word} 应该去${BINS.find((bin) => bin.id === right).name}料斗`, "弹回");
+        penalize(`弹出来了！${cur.word} 有 ${syllablesOf(cur.word)} 拍，应去${BINS.find((bin) => bin.id === right).name}料斗`, "弹回");
       }
     }
 
@@ -988,6 +1009,7 @@
     function finish(failed) {
       stopCard();
       resolved = true;
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
       showResult(root, ctx, {
         failed,
         total,
@@ -1018,6 +1040,7 @@
     }
 
     dom.card.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("[data-pronounce]")) return;
       if (resolved || !running || event.button !== 0) return;
       dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       dom.card.setPointerCapture(event.pointerId);
@@ -1055,6 +1078,16 @@
     });
     dom.card.addEventListener("pointercancel", resetSorterDrag);
 
+    dom.pronounce.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!cur || resolved) return;
+      if (speakWord(cur.word, 0.78)) {
+        setFeedback(dom, `听 ${cur.word} 的发音节拍，再把卡片送进料斗。`, "neutral");
+      } else {
+        setFeedback(dom, `当前无法播放语音，可根据音标 ${cur.phonetic} 判断节拍。`, "neutral");
+      }
+    });
+
     dom.bins.forEach((bin) => bin.addEventListener("click", () => answer(bin.dataset.bin)));
 
     function onKey(event) {
@@ -1072,6 +1105,7 @@
         timers.clear();
         resetSorterDrag();
         stopCard();
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
       },
       onKey
     };
@@ -1094,6 +1128,7 @@
       feedback: "从任意一端拖出导线，连接到对应的单词或释义",
       body: `
         <div class="ci-board" data-board>
+          <span class="ci-sprite" aria-hidden="true">${mascot(entityOf("circuit"))}<i>电路精灵 · CIRCUIT-01</i></span>
           <svg class="ci-wires" data-wires aria-hidden="true"></svg>
           <svg class="ci-wires ci-preview-layer" data-preview-svg aria-hidden="true"><path class="ci-preview" data-preview></path></svg>
           <div class="ci-col ci-left" data-left></div>
@@ -1108,6 +1143,7 @@
       wires: root.querySelector("[data-wires]"),
       previewSvg: root.querySelector("[data-preview-svg]"),
       preview: root.querySelector("[data-preview]"),
+      sprite: root.querySelector(".ci-sprite"),
       left: root.querySelector("[data-left]"),
       right: root.querySelector("[data-right]")
     };
@@ -1204,6 +1240,8 @@
           node.disabled = true;
         });
         drawWire(left, right);
+        dom.sprite.classList.remove("is-shocked");
+        dom.sprite.classList.add("is-powered");
         wires.push([left, right]);
         selected = null;
         const gain = Math.round(100 * multiplier(combo));
@@ -1249,10 +1287,13 @@
       sound("wrong");
       hitFx(dom, "bad");
       dom.board.classList.add("is-short");
+      dom.sprite.classList.remove("is-powered");
+      dom.sprite.classList.add("is-shocked");
       right.classList.add("is-shorted");
       setFeedback(dom, "小火花！插头弹回，当前单词仍为你保留", "bad");
       timers.later(() => {
         dom.board.classList.remove("is-short");
+        dom.sprite.classList.remove("is-shocked");
         right.classList.remove("is-shorted");
         if (fuses <= 0) {
           finish(true);
@@ -1339,6 +1380,7 @@
       if (!node || node.disabled || locked || event.button !== 0) return;
       dragging = { node, id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
       node.setPointerCapture(event.pointerId);
+      event.preventDefault();
     });
 
     dom.board.addEventListener("pointermove", (event) => {
@@ -1403,7 +1445,7 @@
     const timers = createTimers();
     const deck = shuffle(words());
     const total = deck.length;
-    const waveBars = Array.from({ length: 30 }, (_, i) => {
+    const waveBars = Array.from({ length: 18 }, (_, i) => {
       const height = 14 + Math.round(Math.abs(Math.sin(i * 1.7)) * 62);
       const delay = (i % 7) * 0.07;
       return `<i style="height:${height}%;animation-delay:${delay}s"></i>`;
@@ -1412,7 +1454,7 @@
       id: "voice",
       total,
       resource: { label: "信号", attribute: "signal", count: 3 },
-      feedback: "听发音或查看降级音标，再选择正确拼写",
+      feedback: "播放发音并听完整段后，雷达选项才会解锁",
       body: `
         <div class="vo-radio">
           <div class="vo-wave" data-wave aria-hidden="true">${waveBars}</div>
@@ -1422,9 +1464,10 @@
           <p class="vo-hint">声波亮起后，捕捉对应的漂浮信号</p>
           <div class="vo-radar" data-radar>
             <span class="vo-radar-ring" aria-hidden="true"></span>
+            <span class="vo-listener" aria-hidden="true">${mascot(entityOf("voice"))}<i>声波接收器 · VOX</i></span>
             <div class="vo-options" data-options></div>
           </div>
-          <p class="vo-note" data-note>点声波可重播 · 支持数字键捕捉信号</p>
+          <p class="vo-note" data-note>先播放并听清目标，再捕捉信号 · 数字键 1–4</p>
         </div>`
     });
 
@@ -1436,6 +1479,7 @@
       phonetic: root.querySelector("[data-phonetic]"),
       radar: root.querySelector("[data-radar]"),
       options: root.querySelector("[data-options]"),
+      listener: root.querySelector(".vo-listener"),
       note: root.querySelector("[data-note]")
     };
 
@@ -1447,8 +1491,10 @@
     let processed = 0;
     let signal = 3;
     let locked = true;
+    let heard = false;
     let cur = null;
     let waveTimer = 0;
+    let speechToken = 0;
     const wrongList = [];
     const speechOK = Boolean(window.speechSynthesis) && typeof SpeechSynthesisUtterance !== "undefined";
 
@@ -1468,13 +1514,19 @@
     }
 
     function usePhonetic(reason) {
+      speechToken += 1;
       stopWave();
+      if (speechOK) window.speechSynthesis.cancel();
+      heard = true;
       dom.wave.dataset.mode = "phonetic";
       dom.phonetic.hidden = false;
       dom.phonetic.textContent = `音标 ${cur.phonetic} · ${cur.meaning}`;
       dom.note.textContent = `${reason} · 已切换为音标辨词，不显示虚假播放动效`;
       dom.play.textContent = "音标辨词模式";
       dom.play.disabled = true;
+      dom.options.querySelectorAll("[data-word]").forEach((item) => { item.disabled = false; });
+      dom.listener.classList.remove("is-listening");
+      dom.listener.classList.add("is-heard");
       setFeedback(dom, `${reason}，请根据音标选择拼写。`, "neutral");
     }
 
@@ -1488,21 +1540,59 @@
         usePhonetic("当前浏览器不支持语音");
         return false;
       }
-      const played = speak(cur.word, 0.78);
-      if (!played) {
+      heard = false;
+      dom.options.querySelectorAll("[data-word]").forEach((item) => { item.disabled = true; });
+      const token = ++speechToken;
+      const spokenWord = cur.word;
+      let utterance;
+      try {
+        window.speechSynthesis.cancel();
+        utterance = new SpeechSynthesisUtterance(spokenWord);
+      } catch (error) {
         usePhonetic("语音播放失败");
         return false;
       }
+      utterance.lang = "en-US";
+      utterance.rate = 0.78;
+      utterance.onstart = () => {
+        if (token !== speechToken || locked || cur.word !== spokenWord) return;
+        dom.listener.classList.add("is-listening");
+        dom.wave.dataset.mode = "audio";
+        dom.radar.classList.remove("is-pinging");
+        void dom.radar.offsetWidth;
+        dom.radar.classList.add("is-pinging");
+        timers.later(() => dom.radar.classList.remove("is-pinging"), 900);
+        pulseWave(1800);
+      };
+      utterance.onend = () => {
+        if (token !== speechToken || locked || cur.word !== spokenWord) return;
+        dom.listener.classList.remove("is-listening");
+        dom.listener.classList.add("is-heard");
+        timers.later(() => dom.listener.classList.remove("is-heard"), 700);
+        heard = true;
+        dom.options.querySelectorAll("[data-word]").forEach((item) => { item.disabled = false; });
+        dom.note.textContent = "已听完整段发音 · 重播可再次核对，再捕捉拼写";
+        setFeedback(dom, "声波接收完成，捕捉你刚刚听到的拼写。", "neutral");
+      };
+      utterance.onerror = () => {
+        if (token === speechToken && !heard && !locked) usePhonetic("语音播放失败");
+      };
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch (error) {
+        usePhonetic("语音播放失败");
+        return false;
+      }
+      timers.later(() => {
+        if (token === speechToken && !heard && !locked && !window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          usePhonetic("语音未能启动");
+        }
+      }, 4000);
       dom.wave.dataset.mode = "audio";
       dom.phonetic.hidden = true;
       dom.play.disabled = false;
       dom.play.textContent = "▶ 重播声波";
-      dom.note.textContent = "声波扩散中 · 点对应的漂浮信号完成捕捉";
-      dom.radar.classList.remove("is-pinging");
-      void dom.radar.offsetWidth;
-      dom.radar.classList.add("is-pinging");
-      timers.later(() => dom.radar.classList.remove("is-pinging"), 900);
-      pulseWave(1400);
+      dom.note.textContent = "正在播放 · 播放完成后信号才会解锁";
       sound("tick");
       return true;
     }
@@ -1524,15 +1614,17 @@
       const choiceCount = dom.pace + 2;
       const others = pickOthers(cur, choiceCount - 1);
       const options = shuffle([cur, ...others]);
+      heard = false;
+      dom.listener.classList.remove("is-listening", "is-heard", "is-clear", "is-static");
       dom.radar.classList.remove("is-captured");
       dom.radar.style.setProperty("--signals", String(choiceCount));
       dom.round.textContent = `SIGNAL ${String(index + 1).padStart(2, "0")} / ${total}`;
       dom.options.innerHTML = options.map((item, i) => (
-        `<button class="vo-opt" type="button" data-word="${esc(item.word)}" style="--signal-index:${i}" aria-label="信号 ${i + 1}，${esc(item.word)}">
+        `<button class="vo-opt" type="button" data-word="${esc(item.word)}" style="--signal-index:${i}" aria-label="信号 ${i + 1}，${esc(item.word)}" disabled>
           ${esc(item.word)}<span class="vo-ch">SIG.${String(i + 1).padStart(2, "0")}</span>
         </button>`
       )).join("");
-      dom.note.textContent = "正在准备发音；若不可用将自动显示音标";
+      dom.note.textContent = "选项已锁定 · 点播放后才能捕捉";
       dom.play.textContent = "▶ 播放发音";
       dom.play.disabled = false;
       dom.phonetic.hidden = true;
@@ -1541,17 +1633,19 @@
       syncHud();
       setFeedback(dom, "新信号进入雷达，听声波并捕捉对应拼写", "neutral");
       setQuest(dom, `捕捉 ${choiceCount} 枚漂浮信号中的目标`, `${PACES[dom.pace].name} · 重播不扣分 · 相似拼写会逐步加入`);
-      timers.later(playWord, 260);
     }
 
     function choose(word, button) {
-      if (locked || !cur || !button) return;
+      if (locked || !heard || !cur || !button) return;
       locked = true;
+      speechToken += 1;
       processed += 1;
       stopWave();
       if (speechOK) window.speechSynthesis.cancel();
       dom.options.querySelectorAll("[data-word]").forEach((item) => { item.disabled = true; });
       if (word === cur.word) {
+        dom.listener.classList.add("is-clear");
+        timers.later(() => dom.listener.classList.remove("is-clear"), 700);
         const gain = Math.round(100 * multiplier(combo));
         score += gain;
         combo += 1;
@@ -1572,6 +1666,8 @@
         syncHud();
         timers.later(nextRound, 900);
       } else {
+        dom.listener.classList.add("is-static");
+        timers.later(() => dom.listener.classList.remove("is-static"), 560);
         signal -= 1;
         combo = 0;
         wrongList.push(cur);
@@ -1592,11 +1688,13 @@
 
     function nextRound() {
       index += 1;
+      speechToken += 1;
       startRound();
     }
 
     function finish(failed) {
       locked = true;
+      speechToken += 1;
       stopWave();
       if (speechOK) window.speechSynthesis.cancel();
       showResult(root, ctx, {
@@ -1622,6 +1720,11 @@
       if (locked) return;
       const indexKey = Number(event.key);
       if (!indexKey || indexKey < 1 || indexKey > dom.options.children.length) return;
+      if (!heard) {
+        event.preventDefault();
+        setFeedback(dom, "先播放并听清目标，信号才会解锁。", "neutral");
+        return;
+      }
       event.preventDefault();
       const button = dom.options.querySelectorAll("[data-word]")[indexKey - 1];
       if (button) choose(button.dataset.word, button);
@@ -1655,6 +1758,7 @@
       body: `
         <div class="qm-stage" data-stage>
           <div class="qm-rings" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="qm-cat" aria-hidden="true">${mascot(entityOf("quantum"))}<i>量子观测者 · Q-01</i></span>
           <div class="qm-ask">
             <span>OBSERVE THE MEANING</span>
             <h2 class="qm-mean" data-meaning>—</h2>
@@ -1665,7 +1769,7 @@
             <button class="qm-card" type="button" data-card="1"><span data-word></span><em>STATE B · 按住稳定</em></button>
           </div>
           <div class="qm-charge"><span>ENTANGLE</span><i data-charge></i><span data-charge-text>×1 · 已连击 0/3</span></div>
-          <p class="qm-hint">按住卡片直到底部光圈充满，自动完成观测 · 提前松手无惩罚 · 键盘 1 / 2 可快速观测</p>
+          <p class="qm-hint">按住状态直到相干环闭合 · 松开会回弹不扣层 · 键盘 1 / 2 也需持续按住</p>
         </div>
         <span class="qm-flash" data-flash aria-hidden="true"></span>`
     });
@@ -1678,7 +1782,8 @@
       cards: Array.from(root.querySelectorAll("[data-card]")),
       charge: root.querySelector("[data-charge]"),
       chargeText: root.querySelector("[data-charge-text]"),
-      flash: root.querySelector("[data-flash]")
+      flash: root.querySelector("[data-flash]"),
+      cat: root.querySelector(".qm-cat")
     };
 
     let index = 0;
@@ -1725,6 +1830,7 @@
       const wordsPair = Math.random() < 0.5 ? [cur, decoy] : [decoy, cur];
       dom.meaning.textContent = cur.meaning;
       dom.round.textContent = `SUPERPOSITION ${String(index + 1).padStart(2, "0")} / ${total}`;
+      dom.cat.classList.remove("is-stable", "is-glitch");
       dom.cards.forEach((card, i) => {
         card.classList.remove("is-correct", "is-wrong", "is-gone", "is-holding", "is-waiting");
         card.style.setProperty("--hold", "0");
@@ -1759,6 +1865,8 @@
       void dom.flash.offsetWidth;
 
       if (isRight) {
+        dom.cat.classList.remove("is-glitch");
+        dom.cat.classList.add("is-stable");
         const gain = Math.round(100 * multiplier(combo) * (wasCharged ? 2 : 1));
         score += gain;
         combo += 1;
@@ -1777,6 +1885,8 @@
         setFeedback(dom, `${wasCharged ? "双倍坍缩！" : "稳定观测！"} ${cur.word} · ${cur.meaning} · +${gain}`, "good");
         timers.later(nextRound, 900);
       } else {
+        dom.cat.classList.remove("is-stable");
+        dom.cat.classList.add("is-glitch");
         layers -= 1;
         combo = 0;
         wrongList.push(cur);
@@ -1824,17 +1934,20 @@
     function cancelQuantumHold(showHint) {
       cancelAnimationFrame(holdRaf);
       holding = null;
-      dom.cards.forEach((card) => {
+      dom.cards.forEach((card, slot) => {
         card.classList.remove("is-holding", "is-waiting");
         card.style.setProperty("--hold", "0");
+        if (!card.classList.contains("is-correct") && !card.classList.contains("is-wrong")) {
+          card.querySelector("em").textContent = `STATE ${slot === 0 ? "A" : "B"} · 按住稳定`;
+        }
       });
-      if (showHint && !locked) setFeedback(dom, "还差一点！按住至底部光圈充满即可稳定观测", "neutral");
+      if (showHint && !locked) setFeedback(dom, "观测中断，继续按住直到相干环闭合", "neutral");
     }
 
     function holdTick(now) {
       if (!holding || locked) return;
       const current = holding;
-      const duration = [220, 260, 300][dom.pace];
+      const duration = [680, 900, 1120][dom.pace];
       const progress = Math.min(1, (now - current.started) / duration);
       current.card.style.setProperty("--hold", String(progress));
       if (progress >= 1) {
@@ -1866,22 +1979,45 @@
         cancelQuantumHold(true);
       });
       card.addEventListener("pointercancel", () => cancelQuantumHold(false));
-      card.addEventListener("click", (event) => {
-        if (event.detail === 0) observe(slot);
-      });
     });
 
     function onKey(event) {
-      if (locked) return;
-      if (event.key === "1" || event.key === "2") {
-        event.preventDefault();
-        observe(Number(event.key) - 1);
+      if (locked || event.repeat) return;
+      let slot = event.key === "1" ? 0 : event.key === "2" ? 1 : -1;
+      if ((event.key === " " || event.key === "Enter") && dom.cards.includes(document.activeElement)) {
+        slot = dom.cards.indexOf(document.activeElement);
       }
+      if (slot < 0) return;
+      event.preventDefault();
+      const card = dom.cards[slot];
+      cancelQuantumHold(false);
+      holding = { card, slot, id: `key-${event.key}`, started: performance.now(), key: event.key };
+      card.classList.add("is-holding");
+      dom.cards[1 - slot].classList.add("is-waiting");
+      card.querySelector("em").textContent = "稳定中 · 持续按住按键";
+      holdRaf = requestAnimationFrame(holdTick);
     }
+
+    function onKeyUp(event) {
+      if (!holding || holding.key !== event.key) return;
+      cancelQuantumHold(true);
+    }
+
+    const onWindowBlur = () => cancelQuantumHold(false);
+    document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onWindowBlur);
 
     syncHud();
     startRound();
-    return { destroy() { timers.clear(); cancelQuantumHold(false); }, onKey };
+    return {
+      destroy() {
+        timers.clear();
+        cancelQuantumHold(false);
+        document.removeEventListener("keyup", onKeyUp);
+        window.removeEventListener("blur", onWindowBlur);
+      },
+      onKey
+    };
   }
 
   /* =========================================================
