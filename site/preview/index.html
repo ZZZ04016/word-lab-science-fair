@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070d18">
+  <title>Word Lab · 科技单词实验室实体图鉴</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23b8f24a'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-size='34' font-weight='bold' text-anchor='middle' fill='%231b2438'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="games.css">
+</head>
+<body>
+  <div class="bg-blob blob-a" aria-hidden="true"></div>
+  <div class="bg-blob blob-b" aria-hidden="true"></div>
+  <div class="bg-blob blob-c" aria-hidden="true"></div>
+
+  <div class="page">
+    <header class="topbar">
+      <button class="brand" id="brand" type="button" aria-label="Word Lab 实验室徽章，连续点击五次有惊喜">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="6" fill="#1b2438"></circle>
+            <ellipse cx="24" cy="24" rx="18" ry="7.5" fill="none" stroke="#1b2438" stroke-width="2.6" transform="rotate(30 24 24)"></ellipse>
+            <ellipse cx="24" cy="24" rx="18" ry="7.5" fill="none" stroke="#1b2438" stroke-width="2.6" transform="rotate(-30 24 24)"></ellipse>
+            <circle cx="40" cy="16" r="3.2" fill="#ff7a59" stroke="#1b2438" stroke-width="2"></circle>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">WORD LAB</span>
+          <span class="brand-sub">科技单词实验室 · 实体图鉴</span>
+        </span>
+      </button>
+
+      <div class="top-actions">
+        <span class="live-pill"><span class="live-dot"></span>SCIENCE FAIR LIVE</span>
+        <span class="dex-pill">图鉴 <strong id="dexCount">05</strong> / 06</span>
+        <button class="sound-btn" id="soundToggle" type="button" aria-pressed="true" aria-label="切换音效">
+          <span class="sound-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"></path>
+              <path class="sound-wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+              <path class="sound-wave" d="M18.8 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+          </span>
+          <span id="soundLabel">音效 开</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" id="hero" data-status="active" style="--accent:#b8f24a;--accent-soft:#eeffd0;">
+        <div class="stage" id="stage">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <div class="orbit orbit-one" aria-hidden="true"></div>
+          <div class="orbit orbit-two" aria-hidden="true"></div>
+          <div class="pedestal" aria-hidden="true"></div>
+
+          <span class="rarity-badge" id="heroRarity">UR</span>
+          <div class="quote-bubble" id="heroQuote">“单词就是我的燃料！”</div>
+
+          <div class="entity-avatar" id="heroAvatar" role="button" tabindex="0" aria-label="点击打开机库">
+            <!-- 实体形象由脚本注入 -->
+          </div>
+
+          <div class="stage-caption">
+            <span class="tap-hint" id="tapHint">点击机体打开机库</span>
+            <span class="interaction-count" id="stageMode">MODE <strong id="menuModeText">巡航</strong></span>
+          </div>
+        </div>
+
+        <div class="hero-info" id="heroInfo">
+          <div class="info-topline">
+            <span class="status-badge" id="heroStatus" data-status="active">
+              <span class="status-dot"></span>
+              <span id="heroStatusText">已激活</span>
+            </span>
+            <span class="level-chip" id="heroLevel">Lv.12</span>
+            <span class="role-chip" id="heroRole">能量核心</span>
+          </div>
+
+          <h1 class="entity-name" id="heroName">反应堆小子</h1>
+          <p class="entity-en" id="heroEn">REACTOR KID</p>
+          <p class="entity-desc" id="heroDesc">由单词能量驱动的实验体，情绪越兴奋，反应堆越亮。</p>
+
+          <div class="stats" id="heroStats" aria-label="实体属性"></div>
+
+          <div class="skill-card">
+            <span class="skill-icon" aria-hidden="true">✦</span>
+            <div class="skill-copy">
+              <h2 class="skill-name" id="heroSkillName">过载时缓</h2>
+              <p class="skill-desc" id="heroSkillDesc">能量槽满格自动进入 6 秒时缓：能量舱下落减速，拦截收益翻倍。</p>
+            </div>
+          </div>
+
+          <div class="game-select" id="gameSelect" role="group" aria-label="机体专属玩法">
+            <span class="game-select-label">机体专属玩法 · 每个机体一套独立规则</span>
+            <div class="game-select-track" id="gameSelectTrack"></div>
+          </div>
+
+          <div class="mode-picker" id="modePicker" role="group" aria-label="作战模式">
+            <span class="mode-picker-label">作战模式 · 改变下落速度、护盾与收益</span>
+            <div class="mode-options">
+              <button class="mode-option is-active" type="button" data-mode="cruise" aria-pressed="true">
+                <strong>巡航</strong>
+                <span>标准速度 · 收益 ×1</span>
+              </button>
+              <button class="mode-option" type="button" data-mode="overclock" aria-pressed="false">
+                <strong>超载</strong>
+                <span>下落 +35% · 收益 ×1.6</span>
+              </button>
+              <button class="mode-option" type="button" data-mode="aegis" aria-pressed="false">
+                <strong>稳态</strong>
+                <span>下落 -20% · 护盾 4</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="run-brief" id="runBrief"><span id="briefText">本局配置 · 标准速度 · 收益 ×1</span> · 护盾 <strong id="briefShield">3</strong> · 能量满格自动触发时缓</p>
+
+          <p class="play-brief" id="playBrief" hidden></p>
+
+          <div class="hero-actions menu-actions">
+            <button class="btn btn-primary menu-start" id="startGameBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">▶</span>
+              出击
+              <small>START RUN</small>
+            </button>
+            <button class="btn btn-secondary" id="hangarBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">▦</span>
+              机库
+            </button>
+            <button class="btn btn-secondary" id="codexBtn" type="button">
+              <span class="btn-icon" aria-hidden="true">▤</span>
+              图鉴
+            </button>
+          </div>
+
+          <p class="status-hint" id="statusHint">能量回路稳定，随时可以出战。</p>
+        </div>
+      </section>
+
+      <div class="hangar-panel" id="hangarPanel" hidden>
+        <div class="hangar-sheet">
+          <header class="panel-head">
+            <div>
+              <p class="eyebrow">HANGAR</p>
+              <h2>机库 · 选择出击机体</h2>
+            </div>
+            <button class="panel-close" id="hangarClose" type="button" aria-label="关闭机库">✕</button>
+          </header>
+          <section class="collection" aria-labelledby="collectionTitle">
+            <div class="section-head">
+              <div>
+                <p class="eyebrow">ENTITY COLLECTION</p>
+                <h2 id="collectionTitle">实体图鉴</h2>
+              </div>
+              <p class="section-note">点击卡片切换机体 · 彩蛋藏在左上角徽章里</p>
+            </div>
+            <div class="entity-grid" id="entityGrid"></div>
+          </section>
+        </div>
+      </div>
+
+      <div class="codex-panel" id="codexPanel" hidden>
+        <div class="codex-sheet">
+          <header class="panel-head">
+            <div>
+              <p class="eyebrow">CODEX</p>
+              <h2>图鉴 · 实体档案</h2>
+            </div>
+            <button class="panel-close" id="codexClose" type="button" aria-label="关闭图鉴">✕</button>
+          </header>
+          <div class="codex-list" id="codexList"></div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span class="footer-dot" aria-hidden="true"></span>
+      <span id="footerTip">作战提示：能量舱会持续下落，把正确的那一个拖进反应堆；正确舱越过防线或接错舱都会扣护盾。</span>
+    </footer>
+  </div>
+
+  <div class="game-overlay" id="gameOverlay" hidden aria-hidden="true">
+    <div class="game-shell" id="gameShell" role="dialog" aria-modal="true" aria-labelledby="gameTitle" tabindex="-1" style="--accent:#b8f24a;--accent-soft:#eeffd0;">
+      <header class="game-top">
+        <div class="game-brand">
+          <span class="game-brand-mark" aria-hidden="true">⚛</span>
+          <div>
+            <p class="game-kicker">WORD REACTOR · 单词反应堆</p>
+            <h2 class="game-title" id="gameTitle">第 1 关 · 科技能量启动</h2>
+          </div>
+        </div>
+        <div class="game-hud">
+          <span class="hud-chip">波次 <strong id="gameProgress">1/10</strong></span>
+          <span class="hud-chip hud-score">积分 <strong id="gameScore">0</strong></span>
+          <span class="hud-chip hud-combo" id="gameComboChip" data-active="false">连击 <strong id="gameCombo">0</strong></span>
+          <span class="hud-chip hud-shield" id="gameShieldChip">护盾 <strong id="gameShield">3</strong></span>
+          <button class="hud-chip hud-mode-btn" id="gameModeBtn" type="button" title="切换作战模式（M）">模式 <strong id="gameModeText">巡航</strong></button>
+          <button class="game-icon-btn" id="gameClose" type="button" aria-label="退出关卡">✕</button>
+        </div>
+      </header>
+
+      <div class="energy-bar" id="gameEnergyBar" role="progressbar" aria-label="时缓充能进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="energy-title"><i aria-hidden="true">⚡</i><span>时缓充能</span></span>
+        <div class="energy-track">
+          <span class="energy-fill" id="gameEnergyFill"></span>
+          <span class="energy-ticks" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+        <span class="energy-meta">
+          <strong id="gameEnergyPct">0%</strong>
+          <em id="gameEnergyHint">还需 100</em>
+        </span>
+      </div>
+
+      <div class="game-body" id="gameBody">
+        <aside class="reactor-panel" id="reactorPanel">
+          <span class="reactor-tag">REACTOR ONLINE</span>
+          <div class="reactor-avatar" id="gameAvatar"></div>
+          <p class="reactor-name" id="gameEntityName">反应堆小子</p>
+          <span class="reactor-status" id="gameStatusBadge" data-status="active">
+            <span class="status-dot"></span>
+            <span id="gameStatusText">已激活</span>
+          </span>
+          <div class="evo-meter" id="evoMeter">
+            <span class="evo-meter-label">
+              <span class="evo-stage-label">形态 <strong id="evoStageText">I</strong> · <span id="evoFormName">原型机</span></span>
+              <span class="part-count">部件 <strong id="partCountText">0</strong>/10</span>
+            </span>
+            <span class="evo-track">
+              <span class="evo-fill" id="evoFill"></span>
+              <span class="evo-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </span>
+          </div>
+          <div class="module-bar" id="moduleBar">
+            <span class="module-bar-title">战术模组 <strong id="moduleCountText">0</strong>/4</span>
+            <span class="module-slots" id="moduleSlots" aria-label="已装配战术模组"></span>
+          </div>
+          <div class="attr-panel" id="attrPanel" aria-label="能量属性">
+            <span class="attr-title">能量属性 · ATTRIBUTES</span>
+            <div class="attr-row" data-attr="speed">
+              <span class="attr-name">速度</span>
+              <span class="attr-track"><span class="attr-fill" id="attrSpeedFill"></span></span>
+              <strong class="attr-value" id="attrSpeed">0</strong>
+            </div>
+            <div class="attr-row" data-attr="precision">
+              <span class="attr-name">精准</span>
+              <span class="attr-track"><span class="attr-fill" id="attrPrecisionFill"></span></span>
+              <strong class="attr-value" id="attrPrecision">0</strong>
+            </div>
+            <div class="attr-row" data-attr="wisdom">
+              <span class="attr-name">智慧</span>
+              <span class="attr-track"><span class="attr-fill" id="attrWisdomFill"></span></span>
+              <strong class="attr-value" id="attrWisdom">0</strong>
+            </div>
+            <span class="attr-path" id="evoPath">进化方向 · 未定</span>
+          </div>
+          <div class="reactor-drop" id="reactorTarget" aria-label="能量核释放区">
+            <span class="drop-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="drop-well" aria-hidden="true">
+              <span class="drop-ring is-a"></span>
+              <span class="drop-ring is-b"></span>
+              <span class="drop-orb"></span>
+              <span class="drop-streaks"><i></i><i></i><i></i><i></i></span>
+              <span class="drop-shock"></span>
+            </span>
+            <span class="drop-copy">
+              <span class="drop-title">接入能量舱</span>
+              <span class="drop-sub">DROP POD · 拖到此处</span>
+            </span>
+            <span class="drop-flash" aria-hidden="true"></span>
+          </div>
+          <p class="reactor-speech" id="gameSpeech">“把正确的能量舱投进来！”</p>
+        </aside>
+
+        <section class="question-panel" id="questionPanel">
+          <div class="question-meta">
+            <span class="question-theme" id="questionTheme">AI &amp; ROBOT</span>
+            <span class="question-index" id="questionIndex">SEQUENCE 01 / 10</span>
+          </div>
+
+          <div class="target-module">
+            <span class="target-label" id="targetLabel">TARGET WORD · 目标词</span>
+            <div class="word-block">
+              <h3 class="game-word" id="gameWord">robot</h3>
+              <div class="word-sub">
+                <span class="game-phonetic" id="gamePhonetic">/ˈrəʊbɒt/</span>
+                <button class="speak-btn" id="speakWord" type="button">▶ 试听</button>
+              </div>
+            </div>
+            <span class="target-scan" aria-hidden="true"></span>
+          </div>
+
+          <p class="question-ask" id="questionAsk">在能量舱越过防线前，抓住正确的那一个拖进反应堆</p>
+
+          <div class="energy-field" id="energyField">
+            <span class="field-scan" aria-hidden="true"></span>
+            <div class="overdrive-banner" id="overdriveBanner" hidden>OVERDRIVE · 时缓力场</div>
+            <div class="pod-layer" id="podLayer"></div>
+            <span class="breach-line" aria-hidden="true"><i>REACTOR DEFENSE LINE · 反应堆防线</i></span>
+            <div class="field-status">
+              <span class="field-status-text" id="fieldHint">抓取正确能量舱 → 拖进反应堆</span>
+              <span class="field-clock"><strong id="fieldClock">3</strong> 护盾</span>
+            </div>
+            <div class="wave-timer is-shield" aria-hidden="true"><span id="waveTimerFill"></span></div>
+          </div>
+
+          <div class="question-stamp" id="questionStamp" aria-hidden="true"><span id="questionStampText">CHARGE</span></div>
+
+          <p class="game-feedback" id="gameFeedback" role="status" aria-live="polite">反应堆待机 · 能量舱接入端口已就绪</p>
+        </section>
+      </div>
+
+      <div class="module-draft" id="moduleDraft" hidden>
+        <div class="draft-panel" role="dialog" aria-modal="true" aria-labelledby="draftTitle">
+          <div class="draft-head">
+            <span class="draft-kicker">TACTICAL MODULE · 战术模组</span>
+            <h3 class="draft-title" id="draftTitle">选择 1 个模组</h3>
+            <p class="draft-sub">本局构筑 · 装入后立即生效</p>
+          </div>
+          <div class="draft-cards" id="draftCards"></div>
+          <div class="draft-foot">
+            <button class="draft-skip" id="draftSkip" type="button">跳过 · 换取 +10 能量</button>
+            <span class="draft-hint">快捷键 1 / 2 / 3</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-result" id="gameResult" hidden>
+        <p class="result-kicker" id="resultKicker">LEVEL CLEAR</p>
+        <h3 class="result-title" id="resultTitle">反应堆全功率运转！</h3>
+        <p class="result-stars" id="resultStars" data-stars="3">★★★</p>
+        <p class="result-desc" id="resultDesc"></p>
+        <div class="result-stats">
+          <div><span>拦截</span><strong id="resultCorrect">0/10</strong></div>
+          <div><span>最高连击</span><strong id="resultCombo">0</strong></div>
+          <div><span>最终得分</span><strong id="resultScore">0</strong></div>
+        </div>
+        <div class="result-attrs" id="resultAttrs"></div>
+        <div class="result-wrong" id="resultWrong" hidden></div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="playAgainBtn" type="button">再玩一次</button>
+          <button class="btn btn-secondary" id="backToDexBtn" type="button">返回图鉴</button>
+        </div>
+      </div>
+    </div>
+    <div class="drag-layer" id="dragLayer" aria-hidden="true"></div>
+  </div>
+
+  <div class="mini-overlay" id="miniOverlay" hidden aria-hidden="true">
+    <div class="mini-mount" id="miniMount" role="dialog" aria-modal="true" aria-labelledby="miniGameTitle" tabindex="-1"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <div class="noscript">需要启用 JavaScript 才能体验实体图鉴的互动效果。</div>
+  </noscript>
+
+  <script src="app.js" defer></script>
+  <script src="games.js" defer></script>
+</body>
+</html>
+
