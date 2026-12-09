@@ -1,0 +1,21 @@
+{
+  "name": "Word Lab · 科技节英语互动游戏",
+  "short_name": "Word Lab",
+  "description": "操控机甲、拦截信号、拼装电路，在任务中探索科技英语。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070d18",
+  "theme_color": "#070d18",
+  "icons": [
+    {
+      "src": "icons/word-lab.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
