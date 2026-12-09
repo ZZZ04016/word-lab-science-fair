@@ -1,4 +1,4 @@
-const CACHE_NAME = "word-lab-static-v2";
+const CACHE_NAME = "word-lab-static-v4";
 const APP_FILES = [
   "./",
   "./index.html",
